@@ -49,3 +49,14 @@ test('sender waits for ready before talking to LeetCode', async () => {
   open();
   expect((await p).status).toBe('done');
 });
+
+// User report: had to Submit twice. NeetCode moves /problems/x/question → /problems/x/history after a submit,
+// which must not reset the panel (that discarded the Accepted verdict).
+import { isNewProblem } from '../src/neetcode/panel-logic.js';
+test('switching tabs on the same problem is not a new problem', () => {
+  expect(isNewProblem('two-integer-sum', '/problems/two-integer-sum/history')).toBe(false);
+  expect(isNewProblem('two-integer-sum', '/problems/two-integer-sum/solution')).toBe(false);
+  expect(isNewProblem('two-integer-sum', '/problems/valid-anagram/question')).toBe(true);
+  expect(isNewProblem(null, '/problems/two-integer-sum/question')).toBe(true);
+  expect(isNewProblem('two-integer-sum', '/practice')).toBe(true);
+});

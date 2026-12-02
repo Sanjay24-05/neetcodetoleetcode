@@ -37,3 +37,10 @@ export function targetLink(match) {
   if (!match?.leetcodeSlug) return null;
   return { text: match.leetcodeTitle || match.leetcodeSlug, href: `https://leetcode.com/problems/${match.leetcodeSlug}/` };
 }
+
+/** True when `pathname` is a different problem (or no problem) than `currentSlug`. Tab changes on one problem
+ *  (/question → /history after a submit, /solution, …) are not a new problem and must keep the panel state. */
+export function isNewProblem(currentSlug, pathname) {
+  const next = slugFromPath(pathname);
+  return !next || next !== currentSlug;
+}

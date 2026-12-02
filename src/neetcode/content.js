@@ -3,7 +3,7 @@ import { panelState } from '../shared/send-policy.js';
 import { MSG } from '../shared/messages.js';
 import { entryKey } from '../shared/log.js';
 import { makeSafeSend } from '../shared/safe-send.js';
-import { verdictBelongsTo, applySendResult, buttonLook, targetLink } from './panel-logic.js';
+import { verdictBelongsTo, applySendResult, buttonLook, targetLink, isNewProblem } from './panel-logic.js';
 import { loginLink } from '../shared/login.js';
 
 const send = makeSafeSend((msg) => chrome.runtime.sendMessage(msg));
@@ -248,6 +248,7 @@ let lastPath = null;
 function tick() {
   if (location.pathname !== lastPath) {
     lastPath = location.pathname;
+    if (s && !isNewProblem(s.problem.neetcodeSlug, lastPath)) return tick(); // same problem, different tab
     const problem = getProblemInfo();
     s = problem ? fresh(problem) : null;
     pinned = false; kbOpen = false; flashUntil = 0; wasEnabled = false; pulseUntil = 0;
