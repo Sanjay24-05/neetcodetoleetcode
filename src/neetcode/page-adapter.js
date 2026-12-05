@@ -18,7 +18,7 @@ export function findSubmitButton() {
 }
 
 const NON_EDIT_KEYS = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End', 'PageUp', 'PageDown',
-  'Shift', 'Control', 'Alt', 'Meta', 'CapsLock', 'Escape', 'Tab', 'F1', 'F2', 'F3', 'F4', 'F5', 'F6', 'F7', 'F8', 'F9', 'F10', 'F11', 'F12']);
+  'Shift', 'Control', 'Alt', 'Meta', 'CapsLock', 'Escape', 'F1', 'F2', 'F3', 'F4', 'F5', 'F6', 'F7', 'F8', 'F9', 'F10', 'F11', 'F12']);
 
 /** True when a DOM event inside NeetCode's code editor would change the code. */
 export function isEditorEdit(e) {
@@ -26,7 +26,8 @@ export function isEditorEdit(e) {
   if (!(t instanceof Element) || !t.closest('.monaco-editor')) return false;
   if (e.type === 'paste' || e.type === 'cut' || e.type === 'drop') return true;
   if (e.type !== 'keydown') return false;
-  if (NON_EDIT_KEYS.has(e.key)) return false;
+  if (e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) return true; // move line up/down
+  if (NON_EDIT_KEYS.has(e.key)) return false; // Tab is not here: it indents
   if ((e.ctrlKey || e.metaKey) && ['c', 'a', 'f', 's', 'Enter', "'"].includes(e.key)) return false; // copy, select-all, find, save, NeetCode submit/run
   return true;
 }

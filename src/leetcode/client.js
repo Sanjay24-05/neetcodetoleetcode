@@ -20,7 +20,7 @@ const QUESTION_QUERY = 'query q($titleSlug: String!) { question(titleSlug: $titl
 /**
  * @param {{fetch: typeof fetch, getCsrfToken: () => Promise<string|null>, sleep: (ms: number) => Promise<void>, pollIntervalMs?: number, pollTimeoutMs?: number}} deps
  */
-export function createLeetCodeClient({ fetch, getCsrfToken, sleep, pollIntervalMs = 1000, pollTimeoutMs = 60000 }) {
+export function createLeetCodeClient({ fetch, getCsrfToken, sleep, now = Date.now, pollIntervalMs = 1000, pollTimeoutMs = 60000 }) {
   async function call(url, init) {
     try { return await fetch(url, { credentials: 'include', ...init }); }
     catch { throw new LeetCodeError('network', 'Couldn’t reach leetcode.com — check your connection and retry'); }
@@ -62,7 +62,9 @@ export function createLeetCodeClient({ fetch, getCsrfToken, sleep, pollIntervalM
 
     /** @returns {Promise<{statusMsg: string, runtime: string|null, verdictUnknown: boolean}>} */
     async waitForVerdict(id) {
-      for (let waited = 0; waited <= pollTimeoutMs; waited += pollIntervalMs) {
+      const start = now();
+      // Stop on whichever comes first: the poll budget or wall-clock time (slow replies count too).
+      for (let waited = 0; waited <= pollTimeoutMs && now() - start < pollTimeoutMs; waited += pollIntervalMs) {
         try {
           const r = await fetch(`${BASE}/submissions/detail/${id}/check/`, { credentials: 'include' });
           if (r.ok) {
@@ -73,7 +75,7 @@ export function createLeetCodeClient({ fetch, getCsrfToken, sleep, pollIntervalM
             }
           }
         } catch { /* transient: keep polling until timeout */ }
-        if (waited < pollTimeoutMs) await sleep(pollIntervalMs);
+        if (waited < pollTimeoutMs && now() - start < pollTimeoutMs) await sleep(pollIntervalMs);
       }
       return { statusMsg: 'Pending', runtime: null, verdictUnknown: true };
     },

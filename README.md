@@ -21,7 +21,7 @@ Stay logged into **leetcode.com** in the same browser. The extension uses that s
 A **→ LeetCode** button appears right after NeetCode's Submit button.
 
 - It stays grey until NeetCode says **Accepted**, then turns orange with a short pulse. If you edit the code afterwards, it goes grey again until NeetCode accepts the new version.
-- After a page reload, the button is grey until NeetCode accepts again. To send something already accepted, use the popup.
+- After a page reload, the button remembers your latest Accepted for that problem and sends that saved code (the same thing the popup sends). Editing the code greys it out until NeetCode accepts again.
 - Clicking it sends exactly the code NeetCode accepted. The button shows *Sending…* / *Judging…*, then **✓ On LeetCode** in green (still clickable to resend), or **✗ Resend** if LeetCode rejected it.
 - Hover the button or click **ⓘ** to see the full status (e.g. `LeetCode: Accepted · 52 ms · sent 9:41 PM`), which LeetCode problem it will submit to ("Sends to: Two Sum ↗"), and an option to fix the match.
 - If you already sent this problem today, it asks before sending again.

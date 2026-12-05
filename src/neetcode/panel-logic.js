@@ -44,3 +44,9 @@ export function isNewProblem(currentSlug, pathname) {
   const next = slugFromPath(pathname);
   return !next || next !== currentSlug;
 }
+
+/** Panel state to restore after a page reload from the log's latest entry for this problem, or null. */
+export function restoreFromLog(entry) {
+  if (!entry) return null;
+  return { accepted: { code: entry.code, lang: entry.lang }, lastSend: entry.send ?? null, restored: true };
+}

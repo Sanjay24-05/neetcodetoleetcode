@@ -3,7 +3,7 @@ import { panelState } from '../shared/send-policy.js';
 import { MSG } from '../shared/messages.js';
 import { entryKey } from '../shared/log.js';
 import { makeSafeSend } from '../shared/safe-send.js';
-import { verdictBelongsTo, applySendResult, buttonLook, targetLink, isNewProblem } from './panel-logic.js';
+import { verdictBelongsTo, applySendResult, buttonLook, targetLink, isNewProblem, restoreFromLog } from './panel-logic.js';
 import { loginLink } from '../shared/login.js';
 
 const send = makeSafeSend((msg) => chrome.runtime.sendMessage(msg));
@@ -157,6 +157,18 @@ async function resolve(lang) {
   render();
 }
 
+/** After a page load, bring back this problem's latest Accepted from the log (what the popup would send). */
+async function restore() {
+  const cur = s;
+  if (!cur) return;
+  const r = await send({ type: MSG.GET_ENTRY, neetcodeSlug: cur.problem.neetcodeSlug });
+  if (s !== cur || cur.accepted || !r?.entry) return; // navigated, a fresh Accepted arrived, or nothing logged
+  Object.assign(cur, restoreFromLog(r.entry));
+  if (!cur.lastSend) cur.note = 'Accepted earlier on NeetCode — sends that saved code';
+  render();
+  await resolve(r.entry.lang);
+}
+
 async function onAccepted({ code, lang }) {
   const cur = s;
   s.accepted = { code, lang };
@@ -234,7 +246,7 @@ window.addEventListener('message', (e) => {
 
 for (const type of ['keydown', 'paste', 'cut', 'drop']) {
   document.addEventListener(type, (e) => {
-    if (s?.accepted && !s.dirty && isEditorEdit(e)) { s.dirty = true; s.lastSend = null; s.error = null; render(); }
+    if (s?.accepted && !s.dirty && isEditorEdit(e)) { s.dirty = true; s.lastSend = null; s.error = null; s.note = ''; render(); }
   }, true);
 }
 
@@ -255,6 +267,7 @@ function tick() {
     if (!s) { host.remove(); return; }
     // Learn premium / no-match early; re-resolved with the real language once NeetCode accepts.
     resolve('python');
+    restore();
     render();
   }
   if (s) {

@@ -16,6 +16,13 @@ import { MSG } from '../shared/messages.js';
  */
 export function createSender({ client, storage, table, now, onProgress = () => {}, ready = Promise.resolve() }) {
   let busy = false;
+  // Every read-modify-write of the log goes through this queue so concurrent messages can't overwrite each other.
+  let logQueue = Promise.resolve();
+  const updateLog = (fn) => {
+    const run = logQueue.then(async () => storage.setLog(fn(await storage.getLog())));
+    logQueue = run.catch(() => {});
+    return run;
+  };
 
   /** @returns {Promise<{resolution: 'ok', slug: string, question: object} | {resolution: 'premium'|'no-match'|'unknown-lang'}>} */
   async function resolve({ neetcodeSlug, title, lang }) {
@@ -48,13 +55,13 @@ export function createSender({ client, storage, table, now, onProgress = () => {
     onProgress(key, 'judging');
     const verdict = await client.waitForVerdict(id);
     const record = { at: sentAt, ...verdict };
-    await storage.setLog(recordSend(await storage.getLog(), key, record));
+    await updateLog((log) => recordSend(log, key, record));
     return { status: 'done', send: record };
   }
 
   const handlers = {
     async [MSG.ACCEPTED]({ neetcodeSlug, title, lang, code, acceptedAt }) {
-      await storage.setLog(recordAccepted(await storage.getLog(), { neetcodeSlug, title, lang, code, acceptedAt }));
+      await updateLog((log) => recordAccepted(log, { neetcodeSlug, title, lang, code, acceptedAt }));
       return { ok: true };
     },
 
@@ -101,6 +108,14 @@ export function createSender({ client, storage, table, now, onProgress = () => {
       const { [neetcodeSlug]: _removed, ...rest } = await storage.getUserMappings();
       await storage.setUserMappings(rest);
       return { status: 'ok' };
+    },
+
+    /** The most recent accepted entry for a NeetCode problem (any language), so a reloaded page can restore it. */
+    async [MSG.GET_ENTRY]({ neetcodeSlug }) {
+      await logQueue;
+      const mine = Object.values(await storage.getLog()).filter((e) => e.neetcodeSlug === neetcodeSlug);
+      mine.sort((a, b) => b.acceptedAt - a.acceptedAt);
+      return { entry: mine[0] ?? null };
     },
 
     async [MSG.GET_LOG]() {
